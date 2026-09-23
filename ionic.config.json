@@ -1,0 +1,7 @@
+{
+  "name": "foodmap",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "vue-vite"
+}
