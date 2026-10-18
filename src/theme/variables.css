@@ -1,2 +1,16 @@
-/* For information on how to create your own theme, please refer to:
-http://ionicframework.com/docs/theming/ */
+:root {
+  /* Culinary Orange Theme */
+  --ion-color-primary: #ff6b35;
+  --ion-color-primary-rgb: 255, 107, 53;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #e05e2e;
+  --ion-color-primary-tint: #ff7a49;
+
+  --ion-color-secondary: #f7c59f;
+  --ion-color-secondary-rgb: 247, 197, 159;
+  --ion-color-secondary-contrast: #000000;
+
+  --ion-background-color: #f8f9fa;
+  --ion-card-background: #ffffff;
+}
