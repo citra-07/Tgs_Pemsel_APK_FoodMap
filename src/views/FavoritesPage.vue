@@ -34,9 +34,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { onIonViewWillEnter } from '@ionic/vue';
+import { onIonViewWillEnter, onIonViewDidEnter } from '@ionic/vue';
 import { 
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent, 
   IonButton, IonIcon 
@@ -46,17 +46,86 @@ import { heartOutline } from 'ionicons/icons';
 const router = useRouter();
 const favorites = ref<any[]>([]);
 
+const loadFavorites = () => {
+  try {
+    let itemsFound: any[] = [];
+
+    // 1. Pindai otomatis seluruh localStorage mencari kunci favorit yang dipakai halaman Riwayat/Detail
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.toLowerCase().includes('fav') || key.toLowerCase().includes('like'))) {
+        const val = localStorage.getItem(key);
+        if (val) {
+          try {
+            const parsed = JSON.parse(val);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              itemsFound = parsed;
+              break;
+            } else if (typeof parsed === 'object' && parsed !== null) {
+              const vals = Object.values(parsed);
+              if (vals.length > 0) {
+                itemsFound = vals;
+                break;
+              }
+            }
+          } catch (e) {
+            // Lanjut jika isi key bukan JSON
+          }
+        }
+      }
+    }
+
+    // 2. Format ulang data agar pasti dapat dibaca oleh template
+    favorites.value = itemsFound.map((item: any) => {
+      if (typeof item === 'string' || typeof item === 'number') {
+        return { idMeal: String(item), strMeal: 'Resep ' + item, strMealThumb: '' };
+      }
+      return {
+        ...item,
+        idMeal: item.idMeal || item.id || item.mealId || String(Math.random()),
+        strMeal: item.strMeal || item.title || item.name || 'Resep Favorit',
+        strMealThumb: item.strMealThumb || item.image || item.thumb || ''
+      };
+    });
+  } catch (e) {
+    favorites.value = [];
+  }
+};
+
+onMounted(() => {
+  loadFavorites();
+});
+
 onIonViewWillEnter(() => {
   loadFavorites();
 });
 
-const loadFavorites = () => {
-  favorites.value = JSON.parse(localStorage.getItem('foodmap_favorites') || '[]');
-};
+onIonViewDidEnter(() => {
+  loadFavorites();
+});
 
 const removeFav = (id: string) => {
-  favorites.value = favorites.value.filter(item => item.idMeal !== id);
-  localStorage.setItem('foodmap_favorites', JSON.stringify(favorites.value));
+  favorites.value = favorites.value.filter(item => item.idMeal !== id && item.id !== id);
+  
+  // Hapus item dari penyimpanan localStorage
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && (key.toLowerCase().includes('fav') || key.toLowerCase().includes('like'))) {
+      const val = localStorage.getItem(key);
+      if (val) {
+        try {
+          const parsed = JSON.parse(val);
+          if (Array.isArray(parsed)) {
+            const updated = parsed.filter((item: any) => (item.idMeal || item.id) !== id);
+            localStorage.setItem(key, JSON.stringify(updated));
+          } else if (typeof parsed === 'object') {
+            delete parsed[id];
+            localStorage.setItem(key, JSON.stringify(parsed));
+          }
+        } catch (e) {}
+      }
+    }
+  }
 };
 
 const openDetail = (id: string) => {
